@@ -1,6 +1,7 @@
 Welcome to the gp_otus_hw6 wiki!
 Создал таблицу для проверки падения сегмента
 ``create table t1(id int8, varchar(100)) distributed by (id);``
+
 ``insert into t1 (select s, s::varchar from generate_series(1, 100) s)``;
 
 
