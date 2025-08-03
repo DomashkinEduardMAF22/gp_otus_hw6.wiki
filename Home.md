@@ -1,10 +1,51 @@
 
+Задание:
+На уже развернутом кластере Greenplum произведите зеркалирование данных как для вычислительных нод, так и для мастер-ноды
+Проверьте статус репликации через системные утилиты.
+Разверните и настройте подключение Grafana и Greenplum через Prometheus.
+Произведите симуляцию падения сегментной ноды.
+Убедитесь, что БД не упала, и mirror-сегменты включены.
+Устраните проблему, поднимите primary-сегменты и произведите ребалансировку данных.
 
-Создал таблицу для проверки падения сегмента
-``create table t1(id int8, varchar(100)) distributed by (id);``
+Решение:
+Развернут кластер ArenadataDB состоящий из мастера, стендбай и 4 сегментных серверов, на которых присутствую по 4 первичных сегмента и по 4 зеркалированных сегментов (итого 16 первичных сегментов, всего сегментов 32)
+i1
 
-``insert into t1 (select s, s::varchar from generate_series(1, 100) s)``;
+i2
 
+Проверил состояние репликации мастера
+select * from pg_stat_replication \gx
+i3
 
-Конфигурация сегментов
-<img width="1160" height="226" alt="image" src="https://github.com/user-attachments/assets/c5ed4974-eb24-441e-bcb3-3e4dcdd3c452" />
+Проверил состояние репликации сегмента
+select * from pg_stat_replication \gx
+i4
+
+В качестве решения по мониторингу кластера воспользовался готовым бандлом Grafana + Prometheus от Arenadata
+i5
+
+Создал таблицу, вставил в нее данные
+create table test_fail (id int) distributed by (id);
+insert into test_fail select * from generate_series(1,1000000);
+select count(*) from test_fail ;
+i6
+
+После этого выключил произвольный сегмент
+/usr/lib/gpdb/bin/pg_ctl stop -m fast -D /data1/primary/gpseg1/
+i7
+
+Включил обратно сегмент
+/usr/lib/gpdb/bin/pg_ctl start -D /data1/primary/gpseg1/
+Выполнил восстановление сегмента
+gprecoverseg -F
+i8
+
+Выполнил ребалансинг
+gprecoverseg -r
+i9
+
+После этого все сегменты встали на свои места
+i10
+
+На момент отсутствия одного сегмента делал выборки из таблицы, все данные были на месте
+i11
