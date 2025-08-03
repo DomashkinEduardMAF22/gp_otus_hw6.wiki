@@ -1,4 +1,5 @@
-Welcome to the gp_otus_hw6 wiki!
+
+
 Создал таблицу для проверки падения сегмента
 ``create table t1(id int8, varchar(100)) distributed by (id);``
 
